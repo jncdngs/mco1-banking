@@ -6,7 +6,6 @@ data class Account(val name: String, var balance: Double = 0.0, var currency: St
 class BankingApp{
     private val scanner = Scanner(System.`in`)
     private var account: Account? = null
-    private val interestRate = 0.05
     private var running = true
     private val exchangeRates = mutableMapOf<Int, Double>(
         1 to 1.0
