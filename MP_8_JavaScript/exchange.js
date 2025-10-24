@@ -26,7 +26,7 @@ function showCurrencyMenu() {
     console.log("[6] Chinese Yuan Renminni (CNY)\n");
 }
 
-// recording exchange rates
+// record exchange rates (foreign currency -> PHP)
 async function recordExchangeRate() {
     console.log("Record Exchange Rate\n");
 
@@ -51,16 +51,16 @@ async function recordExchangeRate() {
         console.log("PHP is already the base currency. Please select a foreign currency.");
         await pauseToMainMenu();
         return;
-  }
+    }
 
-    const rateStr = await question("Exchange Rate: ");
+    const rateStr = await question("Exchange Rate (1 " + selected + " = ? PHP): ");
     const rate = parseFloat(rateStr);
 
     if (isNaN(rate) || rate <= 0) {
         console.log("Invalid exchange rate.");
         await pauseToMainMenu();
         return;
-  }
+    }
 
     exchangeRates[selected] = rate;
     console.log(`\nExchange rate recorded successfully! 1 ${selected} = ${fmt(rate)} PHP`);
@@ -68,14 +68,15 @@ async function recordExchangeRate() {
     await pauseToMainMenu();
 }
 
-// currency conversion
+// currency conversion (any currency -> any currency)
 async function currencyExchange() {
     console.log("Currency Exchange\n");
-    console.log("Foreign Currency Exchange (Convert TO PHP)\n");
 
     showCurrencyMenu();
 
-    const choice = await question("Select Exchange Currency: ");
+    const srcChoice = await question("Select Source Currency: ");
+    const dstChoice = await question("Select Excahnge Currency: ");
+
     const currencyMap = {
         1: "PHP",
         2: "USD",
@@ -85,23 +86,33 @@ async function currencyExchange() {
         6: "CNY"
     };
 
-    const selected = currencyMap[parseInt(choice)];
+    const source = currencyMap[parseInt(srcChoice)];
+    const target = currencyMap[parseInt(dstChoice)];
 
-    if (!selected || selected === "PHP") {
-        console.log("PHP is already the base currency. Please select a foreign currency.");
-        await pauseToMainMenu();
-        return;
-  }
-
-    const rate = exchangeRates[selected];
-    
-    if (!rate || rate <= 0) {
-        console.log("Missing exchange rate. Please record exchange rates first using option [5].");
+    // validation of user inputs
+    if (!source || !target) {
+        console.log("Invalid selection. Please try again.");
         await pauseToMainMenu();
         return;
     }
 
-    const amountStr = await question(`Exchange Amount (${selected}): `);
+    if (source === target) {
+        console.log("Source and Exchange Currencies cannot be the same.");
+        await pauseToMainMenu();
+        return;
+    }
+
+    const srcRate = exchangeRates[source];
+    const dstRate = exchangeRates[target];
+
+    // ensure rates exist for both currencies
+    if (!srcRate || !dstRate || srcRate <= 0 || dstRate <= 0) {
+        console.log("Missing exchange rate(s). Please record exchange rates first using option [5].");
+        await pauseToMainMenu();
+        return;
+    }
+
+    const amountStr = await question(`Enter amount in ${source}: `);
     const amount = parseFloat(amountStr);
 
     if (isNaN(amount) || amount <= 0) {
@@ -110,20 +121,21 @@ async function currencyExchange() {
         return;
     }
 
-    const result = convertToPHP(amount, selected);
+    // convert directly between currencies using rate ratio
+    const finalAmount = amount * (dstRate / srcRate);
 
     console.log("\n=== Exchange Summary ===");
-    console.log(`Base Currency: PHP`);
-    console.log(`Exchange Currency: ${selected}`);
-    console.log(`Exchange Amount: ${fmt(amount)} ${selected}`);
-    console.log(`Final Exchanged Amount: ${fmt(result)} PHP`);
+    console.log(`Source Currency: ${source}`);
+    console.log(`Exchange Currency: ${target}`);
+    console.log(`Amount: ${fmt(amount)} ${source}`);
+    console.log(`Converted Amount: ${fmt(finalAmount)} ${target}`);
 
     await pauseToMainMenu();
 }
 
-// formula for currency conversion
+// formula for foreign -> PHP conversion (used by deposit/withdraw)
 function convertToPHP(amount, currency) {
-    if (!exchangeRates[currency] || exchangeRates[currency] <= 0) 
+    if (!exchangeRates[currency] || exchangeRates[currency] <= 0)
         return NaN;
     return amount * exchangeRates[currency];
 }
